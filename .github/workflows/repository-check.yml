@@ -1,0 +1,41 @@
+name: Repository Safety Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  safety-and-syntax:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Block medical data and model artifacts
+        run: |
+          forbidden=$(find . -type f \( \
+            -name "*.nii" -o \
+            -name "*.nii.gz" -o \
+            -name "*.pth" -o \
+            -name "*.pt" -o \
+            -name "*.ckpt" -o \
+            -name "*.npz" -o \
+            -name "*.pkl" -o \
+            -name "*.npy" \
+          \) -print)
+
+          if [ -n "$forbidden" ]; then
+            echo "Forbidden medical/model artifacts found:"
+            echo "$forbidden"
+            exit 1
+          fi
+
+      - name: Check Python syntax
+        run: |
+          python -m compileall scripts nnunet_trainers postprocessing evaluation
