@@ -1,0 +1,8 @@
+numpy
+scipy
+pandas
+SimpleITK
+torch
+nnunetv2
+dynamic-network-architectures
+batchgenerators

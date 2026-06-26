@@ -1,0 +1,16 @@
+name: brain-tumor-segmentation
+channels:
+  - conda-forge
+  - pytorch
+dependencies:
+  - python=3.12
+  - pip
+  - numpy
+  - scipy
+  - pandas
+  - simpleitk
+  - pytorch
+  - pip:
+      - nnunetv2
+      - dynamic-network-architectures
+      - batchgenerators

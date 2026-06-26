@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# nnU-Net data - never push medical data
+nnUNet_raw/
+nnUNet_preprocessed/
+nnUNet_results/
+Dataset*/
+imagesTr/
+imagesTs/
+labelsTr/
+gt_segmentations/
+
+# Medical image files
+*.nii
+*.nii.gz
+*.mha
+*.mhd
+*.nrrd
+
+# Model checkpoints and predictions
+*.pth
+*.pt
+*.ckpt
+*.npz
+*.pkl
+*.npy
+*.onnx
+
+# Logs
+*.log
+nohup.out
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Editors/system
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets
+.env
+*.key
+credentials.json
+service_account*.json
