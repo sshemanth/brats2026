@@ -1,71 +1,49 @@
-# Current Status and Next Steps
+# Current Project Status
 
-## Current Best Result
+## Completed
 
-The current best validated model is:
+- Dataset101_BraTSMET preparation
+- Region-based nnU-Net baseline
+- V1 Core-Cavity Weighted model
+- V2 Residual Attention model
+- V3 Residual Attention model
+- RC threshold tuning
+- Dataset102 RC-only experiment
+- Dataset103 RC-positive experiment
+- ResEncL V3 Fold 0
+- ResEncL V3 Fold 1
+- ResEncL Fold 0 + Fold 1 ensemble submission
+- ResEncL V4 experiment
 
-    Dataset101_BraTSMET
-    Trainer: nnUNetTrainerCoreCavityResidualAttentionV3
-    Configuration: 3d_fullres
-    Fold: 0
-    Postprocessing: RC threshold tuning
+## Ongoing
 
-## Current Best Metrics
+```text
+ResEncL V3 Fold 2 training
+```
 
-| Region | Dice |
-|---|---:|
-| WT | 0.7507 |
-| TC | 0.7604 |
-| ET | 0.7254 |
-| RC | 0.4988 |
-| Foreground mean | 0.7349 |
+## Planned
 
-## Current Best Postprocessing
+- Complete folds 2–4.
+- Build a three-fold ensemble.
+- Build the final five-fold ensemble.
+- Perform RC threshold tuning on the ensemble.
+- Submit the final BraTS 2026 model.
+- Complete the LAResSeg thesis.
+- Prepare the journal manuscript.
 
-| Region | Threshold |
-|---|---:|
-| WT | 0.50 |
-| TC | 0.50 |
-| ET | 0.50 |
-| RC | 0.20 |
+---
 
-Additional filtering:
+# Updated Experiment Ranking
 
-    Minimum RC component size = 200 voxels
-
-## Experiments That Should Not Be Continued
-
-| Experiment | Reason |
-|---|---|
-| V4 RCSafe | Real RC Dice dropped to about 0.2548 |
-| Dataset102 RC-only | Pseudo Dice stayed zero |
-| Dataset103 RC-positive-only | Tuned mean RC Dice only about 0.3985 |
-
-## Immediate Next Step
-
-Train V3 folds 1-4:
-
-    nnUNetv2_train 101 3d_fullres 1 -tr nnUNetTrainerCoreCavityResidualAttentionV3 --npz
-    nnUNetv2_train 101 3d_fullres 2 -tr nnUNetTrainerCoreCavityResidualAttentionV3 --npz
-    nnUNetv2_train 101 3d_fullres 3 -tr nnUNetTrainerCoreCavityResidualAttentionV3 --npz
-    nnUNetv2_train 101 3d_fullres 4 -tr nnUNetTrainerCoreCavityResidualAttentionV3 --npz
-
-## After Folds 1-4
-
-After all five folds are available:
-
-1. Validate each fold.
-2. Ensemble folds 0-4.
-3. Retune RC threshold.
-4. Compare ensemble RC Dice against fold0 V3 tuned RC Dice.
-5. Prepare final prediction/export pipeline.
-
-## Expected Goal
-
-The ensemble should improve stability.
-
-| Metric | Target |
-|---|---:|
-| RC Dice | >= 0.50 minimum |
-| RC Dice | >= 0.60 desired |
-| Foreground mean | >= 0.74 desired |
+| Rank | Experiment | Status | Reason |
+|------|------------|--------|--------|
+| 1 | ResEncL V3 (5-fold Ensemble) | In Progress | Expected strongest final model |
+| 2 | ResEncL V3 Fold 0 | Best Current Model | Best single-fold performance |
+| 3 | ResEncL V3 Fold 0 + Fold 1 Ensemble | Moderate Improvement | Improved robustness and small-lesion detection |
+| 4 | V3 + RC Threshold Tuning | Strong Baseline | Best standard validation performance |
+| 5 | V3 Corrected Raw | Good | Strong WT, TC, ET performance |
+| 6 | V2 Residual Attention | Partial Success | Improved over V1 |
+| 7 | V1 Core-Cavity Weighted | Initial Improvement | RC remained weak |
+| 8 | Dataset103 RC-Positive | Failed | Did not outperform V3 |
+| 9 | ResEncL V4 | Discontinued | Plateaued during training |
+| 10 | Dataset102 RC-Only | Failed | Did not learn RC effectively |
