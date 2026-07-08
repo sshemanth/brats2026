@@ -1,0 +1,27 @@
+# Experiment 9: ResEncL V3 Fold 0 Synapse Submission
+
+## Model
+
+```text
+ResEncL V3 Fold 0
+```
+
+## Goal
+
+Evaluate the trained model on the hidden BraTS-MET test dataset.
+
+## Method
+
+- Predicted the hidden test set using fold 0.
+- Applied RC post-processing.
+- Submitted the predictions to Synapse.
+
+## Observation
+
+- Good WT, TC, and ET segmentation.
+- RC remained the most challenging region.
+- Small lesion detection remained limited.
+
+## Decision
+
+Continue with fold ensembling.
