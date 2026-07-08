@@ -1,0 +1,56 @@
+# Experiment 11: ResEncL V4
+
+## Name
+
+```text
+nnUNetTrainerCoreCavityV4ResEncL
+```
+
+## Dataset
+
+```text
+Dataset101_BraTSMET
+```
+
+## Configuration
+
+```text
+3d_fullres
+nnUNetResEncUNetLPlans
+```
+
+## Goal
+
+Improve segmentation through:
+
+- Balanced asymmetric loss
+- Curriculum weighting
+- Small-lesion aware optimization
+- Lesion-aware auxiliary recall loss
+
+## Training Observation
+
+Training plateaued after approximately:
+
+```text
+Epoch 745–845
+```
+
+No meaningful validation improvement was observed.
+
+Available checkpoints:
+
+```text
+checkpoint_best.pth
+checkpoint_latest.pth
+```
+
+Training was stopped manually before completion.
+
+## Conclusion
+
+V4 did not demonstrate clear improvement over ResEncL V3.
+
+## Decision
+
+Discontinue V4 and continue development using V3.
