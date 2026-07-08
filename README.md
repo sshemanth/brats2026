@@ -61,5 +61,3 @@ The best performing single model on the hidden **BraTS-MET Synapse test set** is
 - [ ] Complete training for ResEncL V3 Folds 2, 3, and 4.
 - [ ] Evaluate 3-fold and 5-fold ensemble performance on the hidden test set.
 - [ ] Finalize conservative RC post-processing parameters.
-- [ ] Submit the final model to Synapse.
-- [ ] Draft and finalize the LAResSeg manuscript.
