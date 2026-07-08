@@ -1,0 +1,50 @@
+# Experiment 10: ResEncL V3 Fold 0 + Fold 1 Ensemble
+
+## Model
+
+```text
+nnUNetTrainerCoreCavityV3ResEncL
+```
+
+## Folds
+
+```text
+Fold 0 + Fold 1
+```
+
+## Goal
+
+Improve robustness and lesion detection through multi-fold ensemble inference.
+
+## Method
+
+- Ensemble inference using folds 0 and 1.
+- Applied the same RC post-processing.
+- Submitted to Synapse.
+
+### Post-processing
+
+```text
+WT threshold = 0.50
+TC threshold = 0.50
+ET threshold = 0.50
+RC threshold = 0.15
+Minimum RC component size = 200 voxels
+```
+
+## Observation
+
+Compared with Fold 0:
+
+- Slight improvement in WT.
+- Better small-lesion F1.
+- ET and TC remained similar.
+- RC performance decreased slightly.
+
+## Conclusion
+
+The two-fold ensemble improved robustness but did not clearly outperform the best single-fold model.
+
+## Decision
+
+Proceed with Fold 2 training and evaluate a three-fold ensemble.
