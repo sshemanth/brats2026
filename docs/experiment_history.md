@@ -35,9 +35,17 @@ The current primary model is **ResEncL V3**, which combines:
 - Asymmetric Region Tversky and BCE loss
 - Region-specific post-processing
 
-ResEncL V3 Fold 0 is currently the strongest evaluated single-fold model. Folds 0 and 1 have been completed, while Fold 2 is in training. The two-fold ensemble improved robustness, WT performance, and small-lesion detection, but did not consistently improve every region because RC performance decreased slightly.
+ResEncL V3 Folds 0-3 have been completed and evaluated as a four-fold ensemble. The ensemble is the best overall configuration evaluated so far and was submitted to the hidden BraTS-MET Synapse test set as **submission 9771779**. It improved robustness, particularly for WT, while maintaining strong TC and ET performance.
 
-A five-fold ensemble remains a planned experiment and is therefore not ranked as an established result.
+Fold 4 was still training at the time of this evaluation. A five-fold ensemble remains a planned experiment and is therefore not ranked as an established result.
+
+### Current Experiment Ranking
+
+| Rank | Model | Status |
+|---:|---|---|
+| 1 | ResEncL V3 Four-Fold Ensemble (Folds 0-3) | Best overall performer |
+| 2 | ResEncL V3 Single Fold 0 | Strong single-fold baseline |
+| 3 | ResEncL V4 | Improved small-lesion recall, but produced lower overall hidden-test performance |
 
 ## 4. Experiment Summary
 
@@ -52,8 +60,9 @@ A five-fold ensemble remains a planned experiment and is therefore not ranked as
 | 7 | Dataset103 RC-Positive | Learned RC but produced frequent false positives and zero-Dice cases | Discontinued |
 | 8 | ResEncL V3 Fold 0 | Produced the most balanced internal validation result | Primary model |
 | 9 | ResEncL V3 Fold 0 Synapse | Best evaluated single-fold hidden-test submission | Primary reference submission |
-| 10 | ResEncL V3 Folds 0-1 Ensemble | Improved robustness and small-lesion detection, but reduced RC performance | Continue evaluating |
-| 11 | ResEncL V4 | Plateaued without a meaningful validation improvement | Discontinued |
+| 10 | ResEncL V3 Folds 0-1 Ensemble | Improved robustness and small-lesion detection, but reduced RC performance | Superseded by four-fold ensemble |
+| 11 | ResEncL V4 | Improved small-lesion recall but underperformed ResEncL V3 overall on hidden data | Not selected |
+| 12 | ResEncL V3 Folds 0-3 Ensemble | Best overall hidden-test result; strong WT, TC, and ET performance | Primary submission |
 
 ## 5. Detailed Experiment Log
 
@@ -342,13 +351,71 @@ Continue ensemble development after Fold 2 is completed. Retune RC post-processi
 Improve segmentation through balanced asymmetric loss, curriculum-based weighting, and an auxiliary recall loss.
 
 **Observation:**  
-Training plateaued between approximately epochs 745 and 845. No meaningful validation improvement over ResEncL V3 was observed, and training was stopped manually.
-
-**Finding:**  
-The additional loss complexity did not produce evidence of improved generalization.
+V4 improved small-lesion recall, but its overall hidden-test performance was lower than that of ResEncL V3. The additional loss complexity did not translate into better overall generalization.
 
 **Decision:**  
-Discontinued. ResEncL V3 remains the primary model.
+Not selected for the final ensemble. ResEncL V3 remains the primary architecture.
+
+---
+
+### Experiment 12: ResEncL V3 Four-Fold Ensemble
+
+**Folds:** 0, 1, 2, and 3  
+**Synapse submission ID:** `9771779`
+
+**Objective:**  
+Improve cross-fold robustness and hidden-test generalization by ensembling probability outputs from four independently trained ResEncL V3 folds.
+
+**Overall instance metrics:**
+
+| Region | Instance F1 |
+|---|---:|
+| WT | 0.7783 |
+| TC | 0.8118 |
+| ET | 0.8089 |
+| RC | 0.5885 |
+
+**Lesion-wise Dice:**
+
+| Region | Dice |
+|---|---:|
+| WT | 0.6609 |
+| TC | 0.7092 |
+| ET | 0.6917 |
+| RC | 0.5618 |
+
+**Lesion-wise Normalized Surface Dice:**
+
+| Region | NSD |
+|---|---:|
+| WT | 0.6798 |
+| TC | 0.7614 |
+| ET | 0.7596 |
+| RC | 0.4457 |
+
+**Lesion-wise HD95:**
+
+| Region | HD95 |
+|---|---:|
+| WT | 75.02 |
+| TC | 64.57 |
+| ET | 64.99 |
+| RC | 101.32 |
+
+**Small-lesion instance F1:**
+
+| Region | Small-lesion F1 |
+|---|---:|
+| WT | 0.3165 |
+| TC | 0.4378 |
+| ET | 0.4334 |
+| RC | 0.0000 |
+
+**Finding:**  
+The four-fold ensemble produced the best overall hidden-test performance obtained by the project. It improved prediction robustness, particularly for WT, while maintaining strong TC and ET performance. RC remained the most difficult target, with a lesion-wise Dice of 0.5618, HD95 of 101.32, and no detected small RC instances under the small-lesion evaluation.
+
+**Decision:**  
+Selected as the current best submission and the reference configuration for the final five-fold ensemble.
 
 ## 6. Key Findings
 
@@ -374,21 +441,25 @@ Both RC-only experiments underperformed the unified four-region model. Joint pre
 
 Thresholds tuned for one fold or architecture should not automatically be transferred to another model or ensemble. Ensemble averaging changes probability calibration and may require new threshold and component-size tuning.
 
-### 6.5 Ensembling does not guarantee improvement for every region
+### 6.5 Four-fold ensembling improved overall robustness
 
-The two-fold ensemble improved robustness and small-lesion detection but slightly reduced RC performance. Future ensemble comparisons must therefore report region-level and lesion-level metrics rather than relying only on an overall mean.
+The ResEncL V3 four-fold ensemble produced the best overall hidden-test result, with particularly strong instance F1 for WT, TC, and ET. The gains were not uniform across every task: RC segmentation and small-lesion detection remain major limitations. Ensemble comparisons must therefore report region-level, lesion-level, and lesion-size-specific metrics rather than relying only on an overall mean.
+
+### 6.6 Small-lesion detection remains the primary limitation
+
+Small-lesion instance F1 remained low for WT, TC, and ET and was 0.0000 for RC. Improving the sensitivity to small lesions without substantially increasing false positives is the main remaining technical objective.
 
 ## 7. Next Steps
 
 - [x] Prepare Datasets 101, 102, and 103.
 - [x] Evaluate the V1-V3 architectures.
 - [x] Evaluate RC-only and RC-positive-only training.
-- [x] Complete ResEncL V3 Folds 0 and 1.
+- [x] Complete ResEncL V3 Folds 0-3.
 - [x] Evaluate the Fold 0 and Fold 0-1 Synapse submissions.
-- [x] Evaluate and discontinue ResEncL V4.
-- [ ] Complete ResEncL V3 Fold 2.
-- [ ] Evaluate the three-fold ensemble.
-- [ ] Complete ResEncL V3 Folds 3 and 4.
+- [x] Evaluate ResEncL V4 on hidden data.
+- [x] Build and evaluate the ResEncL V3 four-fold ensemble.
+- [x] Submit the four-fold ensemble to Synapse (`9771779`).
+- [ ] Complete ResEncL V3 Fold 4.
 - [ ] Evaluate the final five-fold ensemble.
 - [ ] Retune RC thresholds for the selected ensemble.
 - [ ] Select the final BraTS 2026 submission configuration.
