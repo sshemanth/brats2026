@@ -1,63 +1,102 @@
 # LAResSeg: Lesion-Aware Segmentation of Brain Metastases
 
 ## Overview
-**LAResSeg** is a custom, lesion-aware framework based on nnU-Net, designed for the accurate segmentation of brain metastases from multi-modal MRI scans. This project places a special emphasis on identifying and segmenting the **Resection Cavity (RC)**—a highly challenging, rare, and heterogeneous region primarily found in post-treatment cases. 
+
+**LAResSeg** is a lesion-aware 3D medical image segmentation framework based on nnU-Net v2. It is designed to segment brain metastases and post-surgical resection cavities from multimodal MRI, with particular emphasis on small-lesion detection and the rare, heterogeneous resection cavity region.
+
+The current best configuration is a four-fold ensemble of **Residual Encoder Large V3 (ResEncL V3)** models trained on Folds 0-3. This ensemble produced the strongest overall hidden-test performance obtained by the project and was evaluated as **Synapse submission 9771779**.
+
+## MRI Inputs
+
+LAResSeg uses four MRI sequences:
+
+- Pre-contrast T1-weighted MRI
+- Post-contrast T1-weighted MRI
+- T2-weighted MRI
+- T2-FLAIR MRI
 
 ## Segmentation Targets
-The framework predicts four distinct tumor sub-regions based on standard multi-modal MRI inputs (T1 pre-contrast, T1 post-contrast, T2, and FLAIR):
 
-| Region | Abbreviation | Original Label |
-| :--- | :--- | :--- |
-| **Whole Tumor** | WT | 1, 2, 3, 4 |
-| **Tumor Core** | TC | 1, 3, 4 |
-| **Enhancing Tumor** | ET | 3 |
-| **Resection Cavity** | RC | 4 |
+| Region | Abbreviation | Original labels |
+|---|---:|---:|
+| Whole Tumor | WT | 1, 2, 3, 4 |
+| Tumor Core | TC | 1, 3, 4 |
+| Enhancing Tumor | ET | 3 |
+| Resection Cavity | RC | 4 |
 
-> **Critical Configuration Note:** The correct reconstruction order for these regions in the `dataset.json` is `[2, 1, 3, 4]`. Earlier versions using standard sequential ordering reconstructed the Tumor Core (TC) incorrectly.
+> **Critical configuration:** The correct nnU-Net region reconstruction order is `regions_class_order = [2, 1, 3, 4]`. Earlier sequential ordering reconstructed the Tumor Core incorrectly.
 
-## Methodology & Model Evolution
-This project evolved through multiple architectural and loss-function iterations to address the severe class imbalance and difficulty of the RC region. 
+## Method Development
 
-### Key Architectural Milestones
-* **V1 & V2 (Baselines):** Started with standard 3D fullres nnU-Net using core-cavity weighted loss, progressing to a Residual Attention model. While WT, TC, and ET showed strong performance, RC segmentation remained weak.
-* **V3 (Asymmetric Tversky BCE):** Implemented an asymmetric region Tversky + BCE loss tailored for imbalanced segmentation. Combined with probability threshold tuning (RC threshold = 0.20), this provided the first major breakthrough in RC Dice scores.
-* **ResEncL V3 (Current SOTA):** Upgraded the backbone to **Residual Encoder Large (ResEncL)** while maintaining the V3 asymmetric loss. This architecture proved to be the most capable of handling the multi-region complexity and currently holds the best hidden test metrics.
+The framework evolved through a sequence of architectural, loss-function, and post-processing experiments:
 
-### Experimental Dead Ends
-To save compute and time for future contributors, the following approaches were tested and ultimately discarded:
-* **RC-Only Binary Models:** Training binary models exclusively on RC (both on the full dataset and an RC-positive-only subset) failed to beat the multi-task V3 model. 
-* **V4 RCSafe:** Attempted heavy curriculum weighting and high RC-focus. Training pseudo-Dice was artificially inflated and did not translate to real validation performance.
+1. **V1 Core-Cavity Weighted:** Established the initial weighted multi-region baseline, but TC and RC performance remained limited.
+2. **V2 Residual Attention:** Added residual blocks, attention-gated skip connections, and deep supervision, improving the overall foreground mean.
+3. **V3 Asymmetric Tversky and BCE:** Improved learning under severe class imbalance. Correcting `regions_class_order` also substantially improved TC reconstruction.
+4. **ResEncL V3:** Replaced the standard backbone with the Residual Encoder Large architecture while retaining the V3 lesion-aware loss. This became the strongest and most balanced model.
+5. **ResEncL V3 Four-Fold Ensemble:** Combined Folds 0-3 to improve cross-fold robustness and hidden-test generalization.
 
-## Current State of the Art (SOTA)
-The best performing single model on the hidden **BraTS-MET Synapse test set** is **ResEncL V3 (Fold 0)**.
+### Approaches Not Selected
 
-**Optimal Post-Processing Parameters:**
-* **WT, TC, ET Threshold:** 0.50
-* **RC Threshold:** 0.15
-* **Minimum RC Component Size:** 200 voxels
+- **RC-only binary training:** Training on all cases failed under extreme foreground imbalance.
+- **RC-positive-only training:** Learned RC appearance but produced false positives and underperformed the unified four-region model.
+- **V4 RCSafe:** Higher RC weighting did not transfer reliably from training pseudo-Dice to full-volume validation.
+- **ResEncL V4:** Improved small-lesion recall but produced lower overall hidden-test performance than ResEncL V3.
 
-**Best Hidden Test Metrics:**
-| Metric | Score |
-| :--- | :--- |
-| **ET Lesionwise DSC** | 0.6905 |
-| **TC Lesionwise DSC** | 0.7154 |
-| **WT Lesionwise DSC** | 0.6453 |
-| **RC Lesionwise DSC** | 0.5674 |
-| **RC All-Instance F1** | 0.6458 |
+See [the complete experiment history](docs/experiment_history.md) for detailed configurations, validation results, and experiment-level decisions.
 
-*Note: A 2-fold ensemble (Fold 0 + Fold 1) improved small-lesion detection and WT performance, but slightly decreased RC performance. Ensembling strategies are actively being refined.*
+## Current Best Configuration
 
-## Key Takeaways
-1.  **Region Reconstruction is Fragile:** Always verify the `regions_class_order` in the dataset configuration.
-2.  **Beware Pseudo Metrics:** Pseudo-Dice during training can be highly misleading, particularly for small/rare classes like RC. Always validate on full-volume real data.
-3.  **Multi-task Beats Specialized Training:** A unified multi-region model (predicting WT, TC, ET, and RC together) outperformed isolated binary models aimed solely at RC.
-4.  **Validation vs. Hidden Test Shifts:** Aggressive post-processing (like a 0.10 threshold for RC) may look good on validation sets but often fails to generalize to hidden test sets. Conservative thresholding is safer.
+| Item | Value |
+|---|---|
+| Architecture | ResEncL V3 |
+| Ensemble | Folds 0-3 |
+| Synapse submission | `9771779` |
+| Status | Best overall evaluated configuration |
 
-## Project Roadmap
-- [x] Establish region-based nnU-Net baseline.
-- [x] Optimize loss functions (Asymmetric Tversky + BCE).
-- [x] Evaluate Residual Encoder Large (ResEncL) architecture.
-- [x] Complete ResEncL V3 Folds 0 and 1.
-- [ ] Complete training for ResEncL V3 Folds 2, 3, and 4.
-- [ ] Evaluate 3-fold and 5-fold ensemble performance on the hidden test set.
-- [ ] Finalize conservative RC post-processing parameters.
+### Hidden-Test Results
+
+| Region | Instance F1 | Lesion-wise Dice | Lesion-wise NSD | Lesion-wise HD95 | Small-lesion F1 |
+|---|---:|---:|---:|---:|---:|
+| WT | 0.7783 | 0.6609 | 0.6798 | 75.02 | 0.3165 |
+| TC | 0.8118 | 0.7092 | 0.7614 | 64.57 | 0.4378 |
+| ET | 0.8089 | 0.6917 | 0.7596 | 64.99 | 0.4334 |
+| RC | 0.5885 | 0.5618 | 0.4457 | 101.32 | 0.0000 |
+
+The four-fold ensemble improved robustness, particularly for WT, while maintaining strong TC and ET performance. RC remained the most difficult region, and small-lesion detection—especially small RC detection—remains the main technical limitation.
+
+## Experiment Status
+
+| Fold | Status |
+|---|---|
+| Fold 0 | Completed |
+| Fold 1 | Completed |
+| Fold 2 | Completed |
+| Fold 3 | Completed |
+| Fold 4 | Training at the time of the four-fold evaluation |
+
+- Four-fold ensemble completed
+- Hidden-test submission completed
+- Best submission ID: `9771779`
+
+## Key Findings
+
+1. **Region reconstruction is configuration-sensitive.** An incorrect `regions_class_order` can produce misleading class-level performance even when training appears normal.
+2. **Training pseudo-Dice is not sufficient for model selection.** Rare and spatially sparse regions such as RC require full-volume validation.
+3. **Unified multi-region training outperformed RC-only training.** Joint prediction provides anatomical context that isolated binary models lack.
+4. **Post-processing is model-specific.** Thresholds selected for a single fold should not automatically be applied to an ensemble because probability calibration changes after averaging.
+5. **Ensembling improved overall robustness but did not solve small-lesion detection.** Lesion-size-specific metrics remain necessary alongside aggregate Dice and F1.
+
+## Roadmap
+
+- [x] Establish the region-based nnU-Net baseline.
+- [x] Evaluate weighted, residual-attention, and asymmetric-loss variants.
+- [x] Evaluate RC-only and RC-positive-only training.
+- [x] Select ResEncL V3 as the primary architecture.
+- [x] Complete ResEncL V3 Folds 0-3.
+- [x] Build and evaluate the four-fold ensemble.
+- [x] Submit the four-fold ensemble to Synapse (`9771779`).
+- [ ] Complete ResEncL V3 Fold 4.
+- [ ] Build and evaluate the five-fold ensemble.
+- [ ] Retune RC post-processing for the selected ensemble.
+- [ ] Select the final BraTS 2026 challenge configuration.
