@@ -2,14 +2,9 @@
 
 [![BraTS 2026](https://img.shields.io/badge/BraTS-2026-blue)](https://www.synapse.org/brats)
 [![nnU-Net v2](https://img.shields.io/badge/nnU--Net-v2-orange)](https://github.com/MIC-DKFZ/nnUNet)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
 
 A region-aware segmentation framework built on **nnU-Net v2** with a **Residual Encoder U-Net** backbone, developed for the **BraTS 2026 Brain Metastases Segmentation Challenge**. The framework simultaneously predicts four clinically relevant regions — **Whole Tumor (WT)**, **Tumor Core (TC)**, **Enhancing Tumor (ET)**, and **Resection Cavity (RC)** — using a custom asymmetric Tversky–BCE objective, five-fold probability-space ensembling, and inference-time region-consistency refinement.
-
-> 📄 **Paper:** *Region-Aware Residual Encoder nnU-Net for Multi-Region Brain Metastasis Segmentation*
-> ✍️ Sri Sai Hemanth Bollepalli — University of Technology Sydney
-> 📧 srisaihemanth.bollepalli@student.uts.edu.au
 
 ---
 
@@ -27,7 +22,7 @@ A region-aware segmentation framework built on **nnU-Net v2** with a **Residual 
 ## 🏗️ Framework Overview
 
 <p align="center">
-  <img src="assets/framework_overview.png" alt="Framework Overview" width="850"/>
+  <img src="docs/assets/framework.png" alt="Framework Overview" width="850"/>
 </p>
 
 | Stage | Component |
@@ -127,7 +122,7 @@ Gains from the full framework did **not** consistently translate to very small l
 ## 🖼️ Qualitative Results
 
 <p align="center">
-  <img src="assets/qualitative_results.png" alt="Qualitative Results" width="750"/>
+  <img src="docs/assets/qualitative.png" alt="Qualitative Results" width="750"/>
 </p>
 
 Representative cases spanning large/complex lesions, multiple lesions, small lesions, and resection cavities — comparing ground truth, baseline, and proposed predictions.
@@ -214,28 +209,7 @@ python scripts/postprocess.py \
 
 ---
 
-## 📚 Citation
-
-If you use this work, please cite:
-
-```bibtex
-@inproceedings{bollepalli2026regionaware,
-  title     = {Region-Aware Residual Encoder nnU-Net for Multi-Region Brain Metastasis Segmentation},
-  author    = {Bollepalli, Sri Sai Hemanth},
-  booktitle = {BraTS 2026 Brain Metastases Segmentation Challenge},
-  year      = {2026},
-  institution = {University of Technology Sydney}
-}
-```
-
----
-
 ## 🙏 Acknowledgements
 
 Built on [nnU-Net v2](https://github.com/MIC-DKFZ/nnUNet) (Isensee et al., *Nature Methods*, 2021). Evaluated using the official [BraTS 2026 Brain Metastases Challenge](https://www.synapse.org/brats) validation platform and dataset.
 
----
-
-## 📄 License
-
-This project is released under the [MIT License](LICENSE).
