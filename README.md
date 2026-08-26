@@ -1,102 +1,241 @@
-# LAResSeg: Lesion-Aware Segmentation of Brain Metastases
+# Region-Aware Residual Encoder nnU-Net for Multi-Region Brain Metastasis Segmentation
 
-## Overview
+[![BraTS 2026](https://img.shields.io/badge/BraTS-2026-blue)](https://www.synapse.org/brats)
+[![nnU-Net v2](https://img.shields.io/badge/nnU--Net-v2-orange)](https://github.com/MIC-DKFZ/nnUNet)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
 
-**LAResSeg** is a lesion-aware 3D medical image segmentation framework based on nnU-Net v2. It is designed to segment brain metastases and post-surgical resection cavities from multimodal MRI, with particular emphasis on small-lesion detection and the rare, heterogeneous resection cavity region.
+A region-aware segmentation framework built on **nnU-Net v2** with a **Residual Encoder U-Net** backbone, developed for the **BraTS 2026 Brain Metastases Segmentation Challenge**. The framework simultaneously predicts four clinically relevant regions — **Whole Tumor (WT)**, **Tumor Core (TC)**, **Enhancing Tumor (ET)**, and **Resection Cavity (RC)** — using a custom asymmetric Tversky–BCE objective, five-fold probability-space ensembling, and inference-time region-consistency refinement.
 
-The current best configuration is a four-fold ensemble of **Residual Encoder Large V3 (ResEncL V3)** models trained on Folds 0-3. This ensemble produced the strongest overall hidden-test performance obtained by the project and was evaluated as **Synapse submission 9771779**.
+> 📄 **Paper:** *Region-Aware Residual Encoder nnU-Net for Multi-Region Brain Metastasis Segmentation*
+> ✍️ Sri Sai Hemanth Bollepalli — University of Technology Sydney
+> 📧 srisaihemanth.bollepalli@student.uts.edu.au
 
-## MRI Inputs
+---
 
-LAResSeg uses four MRI sequences:
+## ✨ Highlights
 
-- Pre-contrast T1-weighted MRI
-- Post-contrast T1-weighted MRI
-- T2-weighted MRI
-- T2-FLAIR MRI
+- 🧠 **Multi-region segmentation** of WT, TC, ET, and RC from four co-registered MRI modalities (T1, T1ce, T2, FLAIR)
+- ⚖️ **Custom asymmetric Tversky–BCE loss** with per-region weighting to counter severe foreground imbalance, especially for resection cavities
+- 🔁 **Five-fold probability-space ensembling** for more robust inference
+- 🎯 **Validation-optimized, region-specific thresholding**
+- 🧩 **Rule-based post-processing**: logical region-consistency enforcement + connected-component filtering
+- 📈 Evaluated on the **official BraTS 2026 validation platform**, with the largest gains observed for resection cavity segmentation
 
-## Segmentation Targets
+---
 
-| Region | Abbreviation | Original labels |
-|---|---:|---:|
-| Whole Tumor | WT | 1, 2, 3, 4 |
-| Tumor Core | TC | 1, 3, 4 |
-| Enhancing Tumor | ET | 3 |
-| Resection Cavity | RC | 4 |
+## 🏗️ Framework Overview
 
-> **Critical configuration:** The correct nnU-Net region reconstruction order is `regions_class_order = [2, 1, 3, 4]`. Earlier sequential ordering reconstructed the Tumor Core incorrectly.
+<p align="center">
+  <img src="assets/framework_overview.png" alt="Framework Overview" width="850"/>
+</p>
 
-## Method Development
-
-The framework evolved through a sequence of architectural, loss-function, and post-processing experiments:
-
-1. **V1 Core-Cavity Weighted:** Established the initial weighted multi-region baseline, but TC and RC performance remained limited.
-2. **V2 Residual Attention:** Added residual blocks, attention-gated skip connections, and deep supervision, improving the overall foreground mean.
-3. **V3 Asymmetric Tversky and BCE:** Improved learning under severe class imbalance. Correcting `regions_class_order` also substantially improved TC reconstruction.
-4. **ResEncL V3:** Replaced the standard backbone with the Residual Encoder Large architecture while retaining the V3 lesion-aware loss. This became the strongest and most balanced model.
-5. **ResEncL V3 Four-Fold Ensemble:** Combined Folds 0-3 to improve cross-fold robustness and hidden-test generalization.
-
-### Approaches Not Selected
-
-- **RC-only binary training:** Training on all cases failed under extreme foreground imbalance.
-- **RC-positive-only training:** Learned RC appearance but produced false positives and underperformed the unified four-region model.
-- **V4 RCSafe:** Higher RC weighting did not transfer reliably from training pseudo-Dice to full-volume validation.
-- **ResEncL V4:** Improved small-lesion recall but produced lower overall hidden-test performance than ResEncL V3.
-
-See [the complete experiment history](docs/experiment_history.md) for detailed configurations, validation results, and experiment-level decisions.
-
-## Current Best Configuration
-
-| Item | Value |
+| Stage | Component |
 |---|---|
-| Architecture | ResEncL V3 |
-| Ensemble | Folds 0-3 |
-| Synapse submission | `9771779` |
-| Status | Best overall evaluated configuration |
+| **Input** | 4-channel MRI: T1W, T1C (T1ce), T2W, FLAIR |
+| **Preprocessing** | nnU-Net v2 automatic resampling, normalization, patch sampling |
+| **Backbone** | Residual Encoder U-Net (Large configuration) |
+| **Loss** | Asymmetric Tversky + weighted BCE, region-specific weighting |
+| **Training** | 5-fold cross-validation, deep supervision, foreground oversampling = 0.60 |
+| **Inference** | 5-fold probability averaging → region-specific thresholds → consistency rules → component filtering |
+| **Output** | Final BraTS label map: `{WT, TC, ET, RC}` |
 
-### Hidden-Test Results
+---
 
-| Region | Instance F1 | Lesion-wise Dice | Lesion-wise NSD | Lesion-wise HD95 | Small-lesion F1 |
-|---|---:|---:|---:|---:|---:|
-| WT | 0.7783 | 0.6609 | 0.6798 | 75.02 | 0.3165 |
-| TC | 0.8118 | 0.7092 | 0.7614 | 64.57 | 0.4378 |
-| ET | 0.8089 | 0.6917 | 0.7596 | 64.99 | 0.4334 |
-| RC | 0.5885 | 0.5618 | 0.4457 | 101.32 | 0.0000 |
+## 📊 Dataset
 
-The four-fold ensemble improved robustness, particularly for WT, while maintaining strong TC and ET performance. RC remained the most difficult region, and small-lesion detection—especially small RC detection—remains the main technical limitation.
+Experiments use the **BraTS 2026 Brain Metastases (BraTS-METS)** dataset — a retrospective, multi-institutional collection of pre- and post-treatment brain metastasis MRI from eight institutions.
 
-## Experiment Status
-
-| Fold | Status |
+| Split | Cases |
 |---|---|
-| Fold 0 | Completed |
-| Fold 1 | Completed |
-| Fold 2 | Completed |
-| Fold 3 | Completed |
-| Fold 4 | Training at the time of the four-fold evaluation |
+| Training | 1,296 |
+| Validation | 179 |
+| Test | 303 |
 
-- Four-fold ensemble completed
-- Hidden-test submission completed
-- Best submission ID: `9771779`
+- Modalities: T1W, T1C, T2W, FLAIR (T2W optional since 2025, native or synthetic)
+- Reference segmentations: STAPLE fusion + manual refinement + board-certified neuroradiologist approval
+- Mix of native-space and SRI24-registered images
 
-## Key Findings
+> Dataset access requires registration through the official [BraTS Challenge](https://www.synapse.org/brats) portal.
 
-1. **Region reconstruction is configuration-sensitive.** An incorrect `regions_class_order` can produce misleading class-level performance even when training appears normal.
-2. **Training pseudo-Dice is not sufficient for model selection.** Rare and spatially sparse regions such as RC require full-volume validation.
-3. **Unified multi-region training outperformed RC-only training.** Joint prediction provides anatomical context that isolated binary models lack.
-4. **Post-processing is model-specific.** Thresholds selected for a single fold should not automatically be applied to an ensemble because probability calibration changes after averaging.
-5. **Ensembling improved overall robustness but did not solve small-lesion detection.** Lesion-size-specific metrics remain necessary alongside aggregate Dice and F1.
+---
 
-## Roadmap
+## 🧮 Region-Aware Loss
 
-- [x] Establish the region-based nnU-Net baseline.
-- [x] Evaluate weighted, residual-attention, and asymmetric-loss variants.
-- [x] Evaluate RC-only and RC-positive-only training.
-- [x] Select ResEncL V3 as the primary architecture.
-- [x] Complete ResEncL V3 Folds 0-3.
-- [x] Build and evaluate the four-fold ensemble.
-- [x] Submit the four-fold ensemble to Synapse (`9771779`).
-- [ ] Complete ResEncL V3 Fold 4.
-- [ ] Build and evaluate the five-fold ensemble.
-- [ ] Retune RC post-processing for the selected ensemble.
-- [ ] Select the final BraTS 2026 challenge configuration.
+The training objective combines an asymmetric Tversky loss with weighted binary cross-entropy, computed per region and combined with region-specific weights:
+
+```
+L_c  = 0.75 · L_Tversky,c + 0.25 · L_BCE,c
+L_RA = Σ(w_c · L_c) / Σ(w_c),   c ∈ {WT, TC, ET, RC}
+```
+
+**Configured parameters** (order: WT, TC, ET, RC):
+
+| Parameter | WT | TC | ET | RC |
+|---|---|---|---|---|
+| Region weight `w` | 1.0 | 2.5 | 1.2 | 3.0 |
+| False-positive penalty `α` | 0.45 | 0.90 | 0.55 | 0.55 |
+| False-negative penalty `β` | 0.55 | 0.10 | 0.45 | 0.45 |
+| Positive-voxel BCE weight `u⁺` | 1.0 | 0.75 | 1.0 | 3.0 |
+| Negative-voxel BCE weight `u⁻` | 1.0 | 2.50 | 1.25 | 0.75 |
+
+Deep supervision weights across resolution levels: `8/15, 4/15, 2/15, 1/15, 0`.
+
+---
+
+## 🔧 Post-Processing Pipeline
+
+1. **Thresholding** — WT/TC/ET @ 0.50, RC @ 0.45 (validation-optimized)
+2. **Region consistency** — ET and RC constrained within WT; ET/RC incorporated into TC to preserve the BraTS hierarchy
+3. **Component filtering** — RC components < 100 voxels removed
+4. **Label remapping** — converted to BraTS class order `[2, 1, 3, 4]`
+
+---
+
+## 📈 Results
+
+Evaluated on the **official BraTS 2026 validation platform**, compared against the submitted standard nnU-Net baseline (default PlainConvUNet, Dice–BCE loss).
+
+| Region | Method | Instance F1 ↑ | Dice ↑ | NSD ↑ | HD95 (mm) ↓ |
+|---|---|---|---|---|---|
+| **RC** | Baseline | 0.238 | 0.459 | 0.355 | 137.59 |
+| **RC** | **Proposed** | **0.586** | **0.578** | **0.467** | **88.10** |
+| **ET** | Baseline | 0.759 | 0.656 | 0.716 | 84.65 |
+| **ET** | **Proposed** | **0.814** | **0.698** | **0.768** | **60.21** |
+| **TC** | Baseline | 0.744 | 0.659 | 0.711 | 87.10 |
+| **TC** | **Proposed** | **0.817** | **0.713** | **0.769** | **60.76** |
+| **WT** | Baseline | 0.745 | 0.636 | 0.660 | 87.71 |
+| **WT** | **Proposed** | **0.788** | **0.663** | **0.685** | **73.75** |
+
+🏆 **Largest gain: Resection Cavity** — Instance F1 more than doubled (0.238 → 0.586), HD95 reduced by ~36%.
+
+<details>
+<summary><b>Small-instance detection (lesions &lt; 27 mm³)</b></summary>
+
+| Region | Baseline F1 | Proposed F1 |
+|---|---|---|
+| ET | 0.443 | 0.437 |
+| TC | 0.436 | 0.442 |
+| WT | 0.359 | 0.308 |
+| RC | 0.000 | 0.000 |
+
+Gains from the full framework did **not** consistently translate to very small lesions — a noted limitation and direction for future work.
+</details>
+
+---
+
+## 🖼️ Qualitative Results
+
+<p align="center">
+  <img src="assets/qualitative_results.png" alt="Qualitative Results" width="750"/>
+</p>
+
+Representative cases spanning large/complex lesions, multiple lesions, small lesions, and resection cavities — comparing ground truth, baseline, and proposed predictions.
+
+---
+
+## 🚀 Getting Started
+
+### Requirements
+
+```bash
+git clone https://github.com/<your-username>/<your-repo>.git
+cd <your-repo>
+pip install -r requirements.txt
+```
+
+Built on top of [`nnU-Net v2`](https://github.com/MIC-DKFZ/nnUNet). Install the base framework first:
+
+```bash
+pip install nnunetv2
+```
+
+### Training
+
+```bash
+nnUNetv2_plan_and_preprocess -d <DATASET_ID> --verify_dataset_integrity
+
+nnUNetv2_train <DATASET_ID> 3d_fullres <FOLD> \
+    -tr RegionAwareResEncTrainer \
+    -p nnUNetResEncUNetLPlans
+```
+
+### Inference (5-fold ensemble)
+
+```bash
+nnUNetv2_predict -i <INPUT_FOLDER> -o <OUTPUT_FOLDER> \
+    -d <DATASET_ID> -c 3d_fullres -f 0 1 2 3 4 \
+    -tr RegionAwareResEncTrainer -p nnUNetResEncUNetLPlans
+
+python scripts/postprocess.py \
+    --pred_dir <OUTPUT_FOLDER> \
+    --thresholds 0.50 0.50 0.50 0.45 \
+    --min_rc_voxels 100
+```
+
+> Adjust dataset IDs, folder paths, and script names to match your repository structure.
+
+---
+
+## ⚙️ Implementation Details
+
+| Setting | Value |
+|---|---|
+| Architecture | Residual Encoder U-Net (Large) |
+| Optimizer | SGD, LR = 0.01, Nesterov momentum = 0.99 |
+| Weight decay | 3 × 10⁻⁵ |
+| LR schedule | Polynomial decay |
+| Epochs | 1000 |
+| Batch size | 2 |
+| Patch size | 160 × 224 × 192 |
+| Foreground oversampling | 0.60 |
+| Inference | Sliding window + Gaussian weighting + 3-axis test-time mirroring |
+| Hardware | 1× NVIDIA L4 (24 GB), 16 vCPUs, 64 GB RAM |
+
+---
+
+## ⚠️ Limitations
+
+- RC absolute performance remains modest (Instance F1 = 0.586) despite the largest relative gain
+- Small-lesion sensitivity (< 27 mm³) did not improve consistently across regions
+- No controlled ablation isolating individual framework components
+- External generalization beyond the official BraTS validation set is untested
+- Fixed loss/threshold hyperparameters across folds; no per-cohort recalibration
+
+---
+
+## 🔭 Future Work
+
+- Component-wise ablation studies
+- Improved small-lesion / small-RC sensitivity
+- Uncertainty calibration
+- External multi-center validation
+- Ensemble distillation for efficient single-model inference
+
+---
+
+## 📚 Citation
+
+If you use this work, please cite:
+
+```bibtex
+@inproceedings{bollepalli2026regionaware,
+  title     = {Region-Aware Residual Encoder nnU-Net for Multi-Region Brain Metastasis Segmentation},
+  author    = {Bollepalli, Sri Sai Hemanth},
+  booktitle = {BraTS 2026 Brain Metastases Segmentation Challenge},
+  year      = {2026},
+  institution = {University of Technology Sydney}
+}
+```
+
+---
+
+## 🙏 Acknowledgements
+
+Built on [nnU-Net v2](https://github.com/MIC-DKFZ/nnUNet) (Isensee et al., *Nature Methods*, 2021). Evaluated using the official [BraTS 2026 Brain Metastases Challenge](https://www.synapse.org/brats) validation platform and dataset.
+
+---
+
+## 📄 License
+
+This project is released under the [MIT License](LICENSE).
