@@ -1,16 +1,23 @@
-name: brain-tumor-segmentation
+name: brats-region-aware
 channels:
+  - pytorch
+  - nvidia
   - conda-forge
-  - pytorch
+  - defaults
 dependencies:
-  - python=3.12
+  - python=3.11
   - pip
-  - numpy
-  - scipy
-  - pandas
-  - simpleitk
-  - pytorch
+  - numpy>=1.24
+  - scipy>=1.10
+  - pandas>=2.0
+  - matplotlib>=3.7
+  - tqdm>=4.65
+  - pytorch=2.12.1
+  - pytorch-cuda=13.0
   - pip:
-      - nnunetv2
-      - dynamic-network-architectures
-      - batchgenerators
+      - nnunetv2>=2.4.0
+      - SimpleITK>=2.2
+      - nibabel>=5.1
+      - scikit-image>=0.21
+      - batchgenerators>=0.25
+      - connected-components-3d>=3.12
