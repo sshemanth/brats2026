@@ -54,3 +54,9 @@ nohup.out
 *.key
 credentials.json
 service_account*.json
+*.pth
+*.npz
+*.nii
+*.nii.gz
+*.tar.gz
+*.zip
