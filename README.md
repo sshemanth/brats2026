@@ -199,6 +199,18 @@ python scripts/postprocess.py \
 
 ---
 
+## 🔬 Follow-up Work
+
+After the challenge, we continued the resection cavity (RC) work in a separate repository:
+**[brats-mets-primus-rc](https://github.com/sshemanth/brats-mets-primus-rc)**
+
+- **Primus V3-S** (transformer) + **RC-focused patch sampling**, ensembled with this ResEnc-L model
+- RC Dice on fold 0: **0.428 → 0.495** (Primus), ensemble RC lesion F1 **0.741 → 0.800** after re-tuned post-processing
+- Analysis of **why cavities are missed** (mostly medium-sized cavities the model does not see)
+- **Patient-grouped splits** and a longitudinal study: 107 of 168 cavity cases have an earlier scan of the same patient
+
+---
+
 ## 🔭 Future Work
 
 - Component-wise ablation studies
